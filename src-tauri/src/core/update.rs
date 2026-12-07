@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::models::AppConfig;
 
 const LATEST_RELEASE_URL: &str = "https://api.github.com/repos/zyTheGit/toolbox/releases/latest";
+const LATEST_RELEASE_WEB_URL: &str = "https://github.com/zyTheGit/toolbox/releases/latest";
 const RELEASE_PAGE_PREFIX: &str = "https://github.com/zyTheGit/toolbox/releases/";
 /// GitHub API 拒绝无 User-Agent 的请求，这里必须随请求发出。
 const USER_AGENT: &str = "Toolbox-desktop";
@@ -68,6 +69,9 @@ pub async fn check(config: &AppConfig, current_version: &str) -> Result<UpdateCh
         .send()
         .await
         .map_err(|e| format!("[NETWORK] 无法获取最新版本信息: {e}"))?;
+    if response.status() == reqwest::StatusCode::FORBIDDEN {
+        return check_via_web_redirect(config, current_version).await;
+    }
     if !response.status().is_success() {
         return Err(format!(
             "[NETWORK] 版本信息接口返回状态 {}",
@@ -79,6 +83,62 @@ pub async fn check(config: &AppConfig, current_version: &str) -> Result<UpdateCh
         .await
         .map_err(|e| format!("[NETWORK] 读取版本信息失败: {e}"))?;
     parse_release(&body, current_version)
+}
+
+/// 当 GitHub API 返回 403（匿名速率限制）时，通过网页 `/releases/latest` 的 302 跳转提取最新 tag。
+async fn check_via_web_redirect(
+    config: &AppConfig,
+    current_version: &str,
+) -> Result<UpdateCheckDto, String> {
+    let mut builder = reqwest::Client::builder()
+        .user_agent(USER_AGENT)
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(Duration::from_secs(8))
+        .timeout(Duration::from_secs(10));
+    let proxy = config.proxy.trim();
+    if proxy.is_empty() {
+        builder = builder.no_proxy();
+    } else {
+        builder = builder.proxy(
+            reqwest::Proxy::all(proxy).map_err(|e| format!("[PARAM] 代理地址无效: {e}"))?,
+        );
+    }
+    let no_redirect_client = builder
+        .build()
+        .map_err(|e| format!("[NETWORK] 初始化网络客户端失败: {e}"))?;
+
+    let res = no_redirect_client
+        .head(LATEST_RELEASE_WEB_URL)
+        .send()
+        .await
+        .map_err(|e| format!("[NETWORK] 无法获取最新版本信息: {e}"))?;
+    let location = res
+        .headers()
+        .get(reqwest::header::LOCATION)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default();
+    parse_redirect_location(location, current_version)
+}
+
+pub(crate) fn parse_redirect_location(
+    location: &str,
+    current_version: &str,
+) -> Result<UpdateCheckDto, String> {
+    let prefix = "https://github.com/zyTheGit/toolbox/releases/tag/";
+    if !location.starts_with(prefix) {
+        return Err("[NETWORK] 版本信息接口返回状态 403 Forbidden".into());
+    }
+    let tag = &location[prefix.len()..];
+    let latest = parse_version(tag)?;
+    let current = parse_version(current_version)?;
+    Ok(UpdateCheckDto {
+        current_version: current.to_string(),
+        latest_version: latest.to_string(),
+        available: latest > current,
+        current_newer: latest < current,
+        page_url: location.to_string(),
+        published_at: None,
+    })
 }
 
 /// 纯解析：与网络无关，便于用固定 JSON 覆盖各版本比较分支。
@@ -235,5 +295,21 @@ mod tests {
         ] {
             assert!(ensure_release_page(rejected).is_err());
         }
+    }
+
+    #[test]
+    fn parses_web_redirect_location() {
+        let dto = parse_redirect_location(
+            "https://github.com/zyTheGit/toolbox/releases/tag/v0.4.0",
+            "0.3.6",
+        )
+        .expect("解析失败");
+        assert!(dto.available);
+        assert_eq!(dto.latest_version, "0.4.0");
+        assert!(parse_redirect_location(
+            "https://github.com/other/repo/releases/tag/v0.4.0",
+            "0.3.6",
+        )
+        .is_err());
     }
 }
