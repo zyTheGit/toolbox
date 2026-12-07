@@ -1,6 +1,6 @@
 [package]
 name = "toolbox"
-version = "0.3.6"
+version = "0.4.0"
 description = "Toolbox desktop app"
 authors = ["Toolbox"]
 edition = "2021"
