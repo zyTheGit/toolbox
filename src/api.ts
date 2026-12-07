@@ -23,6 +23,8 @@ import type {
   SecretEntryInput,
   SecretEntryView,
   SecretPatch,
+  SelectionOpenInMainPayload,
+  SelectionPopoverPayload,
   Task,
   TaskInput,
   TaskRun,
@@ -105,6 +107,15 @@ export const api = {
   dbHistoryRename: (id: string, name: string) =>
     invoke<DbHistoryEntry[]>("db_history_rename", { id, name }),
   dbPickSqlite: () => invoke<string | null>("db_pick_sqlite"),
+  selectionTriggerTranslate: () => invoke<void>("selection_trigger_translate"),
+  selectionGetState: () => invoke<SelectionPopoverPayload>("selection_get_state"),
+  selectionSetPin: (pinned: boolean) => invoke<void>("selection_set_pin", { pinned }),
+  selectionHide: () => invoke<void>("selection_hide"),
+  selectionOpenInMain: (sourceText: string, translatedText: string) =>
+    invoke<void>("selection_open_in_main", { sourceText, translatedText }),
+  selectionToggleEnabled: () => invoke<boolean>("selection_toggle_enabled"),
+  translateWordAudio: (word: string, accent: "uk" | "us") =>
+    invoke<string>("translate_word_audio", { word, accent }),
 };
 
 export const events = {
@@ -126,4 +137,12 @@ export const events = {
     listen<NavTarget>("navigate", (e) => cb(e.payload)),
   onQuickTranslate: (cb: (text: string) => void): Promise<UnlistenFn> =>
     listen<string>("quick-translate", (e) => cb(e.payload)),
+  onSelectionState: (cb: (payload: SelectionPopoverPayload) => void): Promise<UnlistenFn> =>
+    listen<SelectionPopoverPayload>("selection-state", (e) => cb(e.payload)),
+  onSelectionOpenInMain: (
+    cb: (payload: SelectionOpenInMainPayload) => void,
+  ): Promise<UnlistenFn> =>
+    listen<SelectionOpenInMainPayload>("selection-open-in-main", (e) => cb(e.payload)),
+  onSelectionEnabledChanged: (cb: (enabled: boolean) => void): Promise<UnlistenFn> =>
+    listen<boolean>("selection-enabled-changed", (e) => cb(e.payload)),
 };

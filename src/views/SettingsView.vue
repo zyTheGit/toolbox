@@ -87,6 +87,7 @@ function emptyConfig(): AppConfig {
       sound: false,
     },
     quickTranslate: { enabled: false, shortcut: "CommandOrControl+Shift+T" },
+    selectionTranslate: { enabled: true, blacklist: [] },
     shortcuts: { translateSubmit: "CommandOrControl+Enter", dbRun: "CommandOrControl+Enter" },
     llm: defaultLlmConfig(),
   };

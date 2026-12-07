@@ -2,7 +2,7 @@ export * from "./types/download";
 export * from "./types/config";
 export * from "./types/shortcuts";
 import type { Job } from "./types/download";
-import type { AppConfig, ProviderId, ToolsStatus } from "./types/config";
+import type { AppConfig, ProviderId, ToolsStatus, WordDictEntry } from "./types/config";
 
 export type Direction = "auto" | "zh2en" | "en2zh";
 export type TaskType = "command" | "reminder";
@@ -168,6 +168,7 @@ export interface TranslateResult {
   source: string;
   target: string;
   latencyMs: number;
+  dict?: WordDictEntry | null;
 }
 
 export interface HistoryEntry {

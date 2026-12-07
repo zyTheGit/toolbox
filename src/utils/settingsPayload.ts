@@ -29,5 +29,28 @@ export function normalizeSettingsDraft(draft: AppConfig): AppConfig {
   if (!payload.shortcuts.dbRun.trim()) {
     payload.shortcuts.dbRun = DEFAULT_SHORTCUTS.dbRun;
   }
+  const rawSelection = payload.selectionTranslate as
+    | { enabled?: unknown; blacklist?: unknown }
+    | undefined;
+  const seenBlacklist = new Set<string>();
+  const blacklist: string[] = [];
+  if (Array.isArray(rawSelection?.blacklist)) {
+    for (const item of rawSelection.blacklist) {
+      const normalized = String(item ?? "")
+        .trim()
+        .toLowerCase();
+      if (normalized && !seenBlacklist.has(normalized)) {
+        seenBlacklist.add(normalized);
+        blacklist.push(normalized);
+      }
+    }
+  }
+  payload.selectionTranslate = {
+    enabled:
+      rawSelection?.enabled === undefined || rawSelection?.enabled === null
+        ? true
+        : Boolean(rawSelection.enabled),
+    blacklist,
+  };
   return payload;
 }

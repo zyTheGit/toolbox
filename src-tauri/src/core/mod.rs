@@ -9,6 +9,7 @@ pub mod persist;
 pub mod proc;
 pub mod quick;
 pub mod secrets;
+pub mod selection;
 pub mod tool_sources;
 pub mod tools;
 pub mod translate;

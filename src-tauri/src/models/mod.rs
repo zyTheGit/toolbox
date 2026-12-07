@@ -29,4 +29,7 @@ pub use llm::{
 };
 pub use snapshot::{AppSnapshot, AutostartStatus, ConfigResult};
 pub use task::{Task, TaskInput, TaskPayload, TaskRun};
-pub use translate::{HistoryEntry, HistoryPage, HistoryQuery, ProviderInfo, TranslateRequest, TranslateResult};
+pub use translate::{
+    HistoryEntry, HistoryPage, HistoryQuery, ProviderInfo, TranslateRequest, TranslateResult,
+    WordDictEntry, WordMeaning,
+};

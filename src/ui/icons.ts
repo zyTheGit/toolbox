@@ -55,6 +55,7 @@ export const ICON_PATHS = {
   wand: '<path d="M6 18L18 6"/><path d="M15 3v3"/><path d="M13.5 4.5h3"/><path d="M19 12v3"/><path d="M17.5 13.5h3"/><path d="M5 5v2"/><path d="M4 6h2"/>',
   power: '<path d="M12 3v8"/><path d="M6.3 6.5a8 8 0 1 0 11.4 0"/>',
   inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l2 3h4l2-3h5"/>',
+  pin: '<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z"/>',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

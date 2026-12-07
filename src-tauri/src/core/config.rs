@@ -104,6 +104,14 @@ pub fn normalize(config: &mut AppConfig, paths: &AppPaths) {
     }
     config.translate.tts_rate = config.translate.tts_rate.clamp(0.5, 2.0);
     config.quick_translate.shortcut = config.quick_translate.shortcut.trim().to_string();
+    let mut seen_blacklist = std::collections::HashSet::new();
+    config.selection_translate.blacklist = config
+        .selection_translate
+        .blacklist
+        .iter()
+        .map(|item| item.trim().to_ascii_lowercase())
+        .filter(|item| !item.is_empty() && seen_blacklist.insert(item.clone()))
+        .collect();
     let shortcut_defaults = crate::models::ShortcutsConfig::default();
     config.shortcuts.translate_submit = config.shortcuts.translate_submit.trim().to_string();
     config.shortcuts.db_run = config.shortcuts.db_run.trim().to_string();

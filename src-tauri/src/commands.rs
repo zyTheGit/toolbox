@@ -3,6 +3,7 @@ pub mod backup;
 pub mod db;
 pub mod download;
 pub mod secrets;
+pub mod selection;
 pub mod task;
 pub mod update;
 
@@ -116,6 +117,7 @@ pub async fn save_config(
     drop(save_guard);
 
     let realized = state.config();
+    core::selection::apply(&app, &realized);
     let for_tools = realized.clone();
     let paths = state.paths.clone();
     let tools = tauri::async_runtime::spawn_blocking(move || {

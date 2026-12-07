@@ -215,6 +215,24 @@ async function attachEvents(): Promise<void> {
   } catch {
     // 快捷翻译失联时同样由顶部事件提示条兜底。
   }
+  try {
+    const off = await events.onSelectionOpenInMain(async () => {
+      page.value = "translate";
+      await nextTick();
+      if (mainEl.value) mainEl.value.scrollTop = 0;
+    });
+    unlisteners.push(off);
+  } catch {
+    // 忽略事件绑定失败，顶部提示条会统一处理。
+  }
+  try {
+    const off = await events.onSelectionEnabledChanged((enabled) => {
+      if (store.config) store.config.selectionTranslate.enabled = enabled;
+    });
+    unlisteners.push(off);
+  } catch {
+    // 忽略事件绑定失败。
+  }
 }
 
 function isPage(value: string): value is PageKey {

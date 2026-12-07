@@ -1,5 +1,6 @@
 //! 翻译入口：服务发现、回退链调度与通用工具。
 
+pub mod dict;
 mod providers;
 
 use std::sync::OnceLock;
@@ -71,8 +72,32 @@ pub async fn translate(
         return Err("[PARAM] 没有可用的翻译服务，请先在设置中配置".into());
     }
 
+    let dict_future = async {
+        if direction == "en2zh" && dict::is_single_english_word(text) {
+            dict::lookup_word(text).await
+        } else {
+            None
+        }
+    };
+    let (chain_outcome, dict_entry) = tokio::join!(translate_chain(&chain, text, source, target, config), dict_future);
+    match chain_outcome {
+        Ok(mut res) => {
+            res.dict = dict_entry;
+            Ok(res)
+        }
+        Err(err) => Err(err),
+    }
+}
+
+async fn translate_chain(
+    chain: &[String],
+    text: &str,
+    source: &str,
+    target: &str,
+    config: &AppConfig,
+) -> Result<TranslateResult, String> {
     let mut errors: Vec<String> = Vec::new();
-    for id in &chain {
+    for id in chain {
         if !PROVIDER_ORDER.contains(&id.as_str()) {
             errors.push(format!("{id}: 未知翻译服务"));
             continue;
@@ -88,7 +113,7 @@ pub async fn translate(
             "google" => providers::google(text, target).await,
             "openai" => providers::openai(text, target, config).await,
             "deepl" => providers::deepl(text, source, target, config).await,
-            "baidu" => providers::baidu(text, target,config).await,
+            "baidu" => providers::baidu(text, target, config).await,
             "youdao" => providers::youdao(text, target, config).await,
             _ => Err("未知翻译服务".to_string()),
         };
@@ -107,6 +132,7 @@ pub async fn translate(
                     source: source.to_string(),
                     target: target.to_string(),
                     latency_ms: started.elapsed().as_millis() as u64,
+                    dict: None,
                 });
             }
             Err(err) => errors.push(format!("{}: {err}", provider_name(id))),

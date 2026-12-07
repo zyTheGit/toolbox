@@ -185,6 +185,23 @@ impl Default for QuickTranslateConfig {
     }
 }
 
+/// 全局划词悬浮翻译配置。
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SelectionTranslateConfig {
+    pub enabled: bool,
+    pub blacklist: Vec<String>,
+}
+
+impl Default for SelectionTranslateConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            blacklist: Vec::new(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutsConfig {
@@ -228,6 +245,8 @@ pub struct AppConfig {
     pub notify: NotifyConfig,
     #[serde(default)]
     pub quick_translate: QuickTranslateConfig,
+    #[serde(default)]
+    pub selection_translate: SelectionTranslateConfig,
     #[serde(default)]
     pub shortcuts: ShortcutsConfig,
     #[serde(default)]

@@ -84,6 +84,41 @@ export interface QuickTranslateConfig {
   shortcut: string;
 }
 
+export interface SelectionTranslateConfig {
+  enabled: boolean;
+  blacklist: string[];
+}
+
+export type SelectionPopoverMode = "hidden" | "icon" | "loading" | "result" | "error";
+
+export interface WordMeaning {
+  pos: string;
+  definitions: string[];
+}
+
+export interface WordDictEntry {
+  word: string;
+  ukPhonetic: string;
+  usPhonetic: string;
+  meanings: WordMeaning[];
+}
+
+export interface SelectionPopoverPayload {
+  mode: SelectionPopoverMode;
+  pinned: boolean;
+  sourceText: string;
+  translatedText: string;
+  providerName: string;
+  direction: string;
+  error: string;
+  dict?: WordDictEntry | null;
+}
+
+export interface SelectionOpenInMainPayload {
+  sourceText: string;
+  translatedText: string;
+}
+
 export interface LlmProviderConfig {
   id: string;
   name: string;
@@ -118,6 +153,7 @@ export interface AppConfig {
   security: SecurityConfig;
   notify: NotifyConfig;
   quickTranslate: QuickTranslateConfig;
+  selectionTranslate: SelectionTranslateConfig;
   shortcuts: ShortcutsConfig;
   llm: LlmConfig;
 }

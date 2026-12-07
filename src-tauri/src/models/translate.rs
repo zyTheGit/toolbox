@@ -31,6 +31,22 @@ impl Default for TranslateRequest {
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
+pub struct WordMeaning {
+    pub pos: String,
+    pub definitions: Vec<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct WordDictEntry {
+    pub word: String,
+    pub uk_phonetic: String,
+    pub us_phonetic: String,
+    pub meanings: Vec<WordMeaning>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
 pub struct TranslateResult {
     pub text: String,
     pub provider: String,
@@ -38,6 +54,8 @@ pub struct TranslateResult {
     pub source: String,
     pub target: String,
     pub latency_ms: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dict: Option<WordDictEntry>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]

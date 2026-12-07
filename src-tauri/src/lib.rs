@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use parking_lot::{Mutex, RwLock};
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
@@ -102,6 +102,7 @@ pub fn run() {
             if let Err(err) = core::quick::apply(app.handle(), &state.config()) {
                 state::push_warning(&state.warnings, format!("快捷翻译不可用: {err}"));
             }
+            core::selection::init(app.handle(), &state.config());
 
             let notify_handle = app.handle().clone();
             if let Err(err) = app.notification().on_action(move |performed| {
@@ -119,9 +120,11 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let _ = window.hide();
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -174,14 +177,30 @@ pub fn run() {
             commands::db::db_history_rename,
             commands::db::db_pick_sqlite,
             commands::update::check_for_update,
-            commands::update::open_release_page
+            commands::update::open_release_page,
+            commands::selection::selection_trigger_translate,
+            commands::selection::selection_get_state,
+            commands::selection::selection_set_pin,
+            commands::selection::selection_hide,
+            commands::selection::selection_open_in_main,
+            commands::selection::selection_toggle_enabled,
+            commands::selection::translate_word_audio
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let selection_enabled = app.state::<AppState>().config().selection_translate.enabled;
     let show = MenuItem::with_id(app, "show", "打开主界面", true, None::<&str>)?;
+    let selection_item = CheckMenuItem::with_id(
+        app,
+        "toggle-selection",
+        "划词悬浮翻译",
+        true,
+        selection_enabled,
+        None::<&str>,
+    )?;
     let pause = MenuItem::with_id(
         app,
         "toggle-pause",
@@ -191,14 +210,20 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     )?;
     let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&show, &pause, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&show, &selection_item, &pause, &separator, &quit])?;
+    let selection_item_handle = selection_item.clone();
 
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .tooltip("Toolbox")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
+        .on_menu_event(move |app, event| match event.id.as_ref() {
             "show" => show_main(app),
+            "toggle-selection" => {
+                if let Ok(enabled) = commands::selection::toggle_selection_enabled(app) {
+                    let _ = selection_item_handle.set_checked(enabled);
+                }
+            }
             "toggle-pause" => {
                 let state = app.state::<AppState>();
                 let paused = state.scheduler.set_paused(!state.scheduler.paused());

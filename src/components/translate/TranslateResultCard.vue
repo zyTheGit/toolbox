@@ -20,7 +20,15 @@
       <n-spin size="small" />
       <span class="muted">正在翻译…</span>
     </div>
-    <div v-else-if="result" class="out-body out-text">{{ result.text }}</div>
+    <div v-else-if="result" class="out-body out-text">
+      <WordDictBlock
+        v-if="result.dict"
+        :dict="result.dict"
+        :speaking-accent="speakingAccent"
+        @speak="(accent) => playWord(result!.dict!.word, accent)"
+      />
+      <div>{{ result.text }}</div>
+    </div>
     <div v-else class="out-body body-empty">
       <EmptyState
         icon="translate"
@@ -58,7 +66,9 @@ import { NAlert, NButton, NSpin } from "naive-ui";
 import type { TranslateResult } from "../../types";
 import AppIcon from "../AppIcon.vue";
 import EmptyState from "../EmptyState.vue";
+import WordDictBlock from "./WordDictBlock.vue";
 import { useShortcuts } from "../../composables/useShortcuts";
+import { useWordPronunciation } from "../../composables/useWordPronunciation";
 
 defineProps<{
   result: TranslateResult | null;
@@ -72,6 +82,7 @@ defineProps<{
 
 const { label } = useShortcuts();
 const submitLabel = computed(() => label("translateSubmit"));
+const { speakingAccent, playWord } = useWordPronunciation();
 
 const emit = defineEmits<{
   (e: "close-error"): void;

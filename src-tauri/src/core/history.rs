@@ -235,6 +235,7 @@ mod tests {
             source: source.into(),
             target: if source == "zh" { "en" } else { "zh" }.into(),
             latency_ms: 10,
+            dict: None,
         }
     }
 

@@ -263,19 +263,22 @@ async function doTranslate(): Promise<void> {
   }
 }
 
-async function copyResult(): Promise<void> {
-  const text = result.value?.text ?? "";
-  if (!text) return;
+async function copyWithFeedback(text: string, failMsg: string): Promise<void> {
   if (typeof navigator.clipboard?.writeText !== "function") {
-    message.error("当前环境不支持自动复制，请手动选择文本复制");
+    message.error(failMsg);
     return;
   }
   try {
     await navigator.clipboard.writeText(text);
     message.success("译文已复制");
   } catch {
-    message.error("复制失败，请手动选择文本复制");
+    message.error(failMsg);
   }
+}
+
+async function copyResult(): Promise<void> {
+  const text = result.value?.text ?? "";
+  if (text) await copyWithFeedback(text, "复制失败，请手动选择文本复制");
 }
 
 async function copyEntry(entry: HistoryEntry): Promise<void> {
@@ -283,16 +286,7 @@ async function copyEntry(entry: HistoryEntry): Promise<void> {
     message.warning("这条记录没有译文");
     return;
   }
-  if (typeof navigator.clipboard?.writeText !== "function") {
-    message.error("当前环境不支持自动复制，请载入后手动选择文本复制");
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(entry.result);
-    message.success("译文已复制");
-  } catch {
-    message.error("复制失败，请载入后手动选择文本复制");
-  }
+  await copyWithFeedback(entry.result, "复制失败，请载入后手动选择文本复制");
 }
 
 let recentSeq = 0;
@@ -361,32 +355,38 @@ watch([input, direction], () => {
   if (speakingSide.value === "source") stopSpeaking();
 });
 
-let quickUnlisten: (() => void) | undefined;
+const eventUnlisteners: Array<() => void> = [];
+
+function loadExternal(text: string, nextResult: TranslateResult | null): void {
+  invalidateTranslate();
+  stopSpeaking();
+  clearUndo();
+  input.value = text;
+  direction.value = "auto";
+  loadedEntry.value = null;
+  error.value = "";
+  result.value = nextResult;
+}
 
 onMounted(() => {
   void refreshRecent();
-  void events
+  events
     .onQuickTranslate((text) => {
-      invalidateTranslate();
-      stopSpeaking();
-      clearUndo();
-      input.value = text;
-      direction.value = "auto";
-      result.value = null;
-      loadedEntry.value = null;
-      error.value = "";
+      loadExternal(text, null);
       message.info("已从剪贴板载入内容，确认后点击翻译");
     })
-    .then((off) => {
-      quickUnlisten = off;
-    })
-    .catch(() => {
-      // 事件桥异常由 App.vue 顶部提示条统一反馈。
-    });
+    .then((off) => eventUnlisteners.push(off))
+    .catch(() => {});
+  events
+    .onSelectionOpenInMain(({ sourceText, translatedText }) =>
+      loadExternal(sourceText, translatedText ? { text: translatedText, provider: store.config?.translate.provider ?? "microsoft", providerName: "划词翻译", source: "auto", target: "auto", latencyMs: 0 } : null),
+    )
+    .then((off) => eventUnlisteners.push(off))
+    .catch(() => {});
 });
 
 onBeforeUnmount(() => {
-  quickUnlisten?.();
+  for (const off of eventUnlisteners) off();
   stopSpeaking();
   clearUndo();
 });

@@ -58,6 +58,28 @@
       <span class="hint">条 · 收藏不计入</span>
     </SettingsRow>
 
+    <SettingsRow
+      label="划词悬浮翻译"
+      desc="在任意应用中选中文字后显示悬浮图标，点击即可译出（自动跳过全屏应用）"
+    >
+      <n-switch v-model:value="draft.selectionTranslate.enabled" aria-label="划词悬浮翻译" />
+    </SettingsRow>
+
+    <SettingsRow
+      label="划词应用黑名单"
+      desc="填入进程名（如 mstsc.exe），在这些应用中不弹出划词图标"
+    >
+      <n-input
+        class="w-ctrl"
+        aria-label="划词应用黑名单"
+        type="textarea"
+        :autosize="{ minRows: 1, maxRows: 3 }"
+        :value="blacklistText"
+        placeholder="mstsc.exe, cs2.exe"
+        @update:value="onBlacklistInput"
+      />
+    </SettingsRow>
+
     <n-collapse class="provider-config">
       <n-collapse-item title="各服务参数与 Key" name="provider-config">
         <div class="form-grid">
@@ -118,8 +140,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-import { NCheckbox, NCollapse, NCollapseItem, NInputNumber, NSelect, NSwitch } from "naive-ui";
+import { computed, ref, watch } from "vue";
+import { NCheckbox, NCollapse, NCollapseItem, NInput, NInputNumber, NSelect, NSwitch } from "naive-ui";
 import AppIcon from "../AppIcon.vue";
 import SettingsRow from "./SettingsRow.vue";
 import ConfigField from "./ConfigField.vue";
@@ -213,6 +235,31 @@ const maxEntries = computed<number | null>(() => props.draft.history.maxEntries 
 function setMaxEntries(value: number | null): void {
   if (value === null || !Number.isFinite(value)) return;
   props.draft.history.maxEntries = value;
+}
+
+function parseBlacklist(text: string): string[] {
+  return text
+    .split(/[,，;\r\n]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+const blacklistText = ref(props.draft.selectionTranslate.blacklist.join(", "));
+
+watch(
+  () => props.draft.selectionTranslate.blacklist,
+  (next) => {
+    // 仅当外部重置或覆盖黑名单时回写文本框，避免输入逗号/空格时打断编辑
+    if (parseBlacklist(blacklistText.value).join("\n") !== next.join("\n")) {
+      blacklistText.value = next.join(", ");
+    }
+  },
+  { deep: true },
+);
+
+function onBlacklistInput(value: string): void {
+  blacklistText.value = value;
+  props.draft.selectionTranslate.blacklist = parseBlacklist(value);
 }
 </script>
 
